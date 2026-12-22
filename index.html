@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAI – KI Assistent</title>
+  <style>
+    :root {
+      --bg: #1a1b26;
+      --bg-dark: #16161e;
+      --bg-panel: #1f2335;
+      --bg-highlight: #292e42;
+      --border: #2a2e42;
+      --fg: #c0caf5;
+      --fg-dim: #a9b1d6;
+      --comment: #565f89;
+      --blue: #7aa2f7;
+      --blue-bright: #89ddff;
+      --magenta: #bb9af7;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Linke Seite: Chat ── */
+    #chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    #chat-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(158, 206, 106, 0.5);
+      flex-shrink: 0;
+    }
+
+    .brand-dot.warning {
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(247, 118, 142, 0.5);
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .brand span {
+      font-size: 11.5px;
+      color: var(--comment);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--fg-dim);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--blue);
+      color: var(--fg);
+    }
+
+    .pill-btn.active {
+      background: rgba(122, 162, 247, 0.18);
+      border-color: var(--blue);
+      color: var(--blue-bright);
+    }
+
+    .pill-btn.tts-on {
+      background: rgba(158, 206, 106, 0.15);
+      border-color: rgba(158, 206, 106, 0.5);
+      color: var(--green);
+    }
+
+    .pill-btn.danger {
+      background: rgba(247, 118, 142, 0.15);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .pill-btn.danger:hover {
+      background: var(--red);
+      color: var(--bg-dark);
+    }
+
+    #tts-stop-top {
+      display: none;
+    }
+
+    #tts-stop-top.visible {
+      display: inline-flex;
+    }
+
+    .header-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-quickbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .meter-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--fg-dim);
+      white-space: nowrap;
+    }
+
+    .meter-badge.db-on {
+      color: var(--green);
+      border-color: rgba(158, 206, 106, 0.35);
+    }
+
+    .meter-badge.db-off {
+      color: var(--magenta);
+      border-color: rgba(187, 154, 247, 0.3);
+    }
+
+    .meter-badge.warn {
+      color: var(--yellow);
+      border-color: rgba(224, 175, 104, 0.45);
+    }
+
+    /* ── Nachrichtenbereich ── */
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 6px;
+      scroll-behavior: smooth;
+    }
+
+    .welcome-card {
+      margin: auto;
+      max-width: 540px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .welcome-card h2 {
+      font-size: 18px;
+      color: var(--blue);
+    }
+
+    .welcome-card p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--fg-dim);
+    }
+
+    .welcome-tips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .welcome-tip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(122, 162, 247, 0.12);
+      color: var(--blue-bright);
+      border: 1px solid rgba(122, 162, 247, 0.28);
+    }
+
+    .message-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      gap: 3px;
+    }
+
+    .message-wrapper.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message-wrapper.assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .message {
+      padding: 11px 15px;
+      border-radius: 16px;
+      line-height: 1.58;
+      font-size: 14.5px;
+      word-break: break-word;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      width: 100%;
+    }
+
+    .message-wrapper.user .message {
+      background: var(--blue);
+      color: var(--bg-dark);
+      border-bottom-right-radius: 4px;
+      font-weight: 500;
+    }
+
+    .message-wrapper.assistant .message {
+      background: var(--bg-highlight);
+      color: var(--fg);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .msg-action-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--comment);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .msg-action-btn:hover {
+      background: var(--bg-highlight);
+      border-color: var(--border);
+      color: var(--magenta);
+    }
+
+    /* Markdown im Chat */
+    .message p { margin-bottom: 7px; }
+    .message p:last-child { margin-bottom: 0; }
+    .message ul, .message ol { margin: 5px 0 7px 20px; }
+    .message li { margin-bottom: 3px; }
+    .message strong { font-weight: 700; color: #fff; }
+    .message-wrapper.user .message strong { color: var(--bg-dark); }
+    .message em { font-style: italic; color: var(--blue-bright); }
+    .message-wrapper.user .message em { color: var(--bg-dark); }
+    .message code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: rgba(22, 22, 30, 0.7);
+      color: var(--blue-bright);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .message-wrapper.user .message code.inline-code {
+      background: rgba(22, 22, 30, 0.2);
+      color: var(--bg-dark);
+    }
+
+    .code-block-wrapper {
+      margin: 8px 0;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-dark);
+    }
+
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--fg-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .copy-code-btn {
+      background: var(--bg-highlight);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-code-btn:hover { background: var(--blue); color: var(--bg-dark); }
+
+    .code-block-wrapper pre {
+      margin: 0;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--fg);
+    }
+
+    /* Status & Eingabe */
+    #status {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--comment);
+      min-height: 18px;
+    }
+    #status.highlight { color: var(--green); }
+    #status.error { color: var(--red); }
+    #status.warn { color: var(--yellow); }
+
+    #input-area {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 9px 13px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      transition: border-color 0.2s;
+    }
+
+    #input-area:focus-within { border-color: var(--blue); }
+
+    #mic-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-highlight);
+      color: var(--fg);
+      font-size: 19px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #mic-btn:hover { background: var(--blue); color: var(--bg-dark); }
+    #mic-btn.recording {
+      background: var(--red);
+      color: var(--bg-dark);
+      animation: pulse 1.1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(247, 118, 142, 0.55); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(247, 118, 142, 0); }
+    }
+
+    #text-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--fg);
+      font-size: 14.5px;
+      outline: none;
+      resize: none;
+      height: 26px;
+      max-height: 130px;
+      overflow-y: auto;
+      line-height: 26px;
+      margin-bottom: 9px;
+      font-family: inherit;
+    }
+
+    #text-input::placeholder { color: var(--comment); }
+
+    #send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: var(--bg-dark);
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    #send-btn:hover:not(:disabled) { background: var(--blue-bright); }
+    #send-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── Rechte Seite: Side-Panel ── */
+    #side-panel {
+      width: 350px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-dark);
+    }
+
+    .tab-btn {
+      padding: 11px 4px;
+      background: transparent;
+      border: none;
+      color: var(--comment);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.18s;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--fg); }
+    .tab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      background: var(--bg-panel);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-content.active { display: flex; }
+
+    .section-title {
+      color: var(--magenta);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .api-key-link, .api-key-link:visited {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: 11px;
+      text-transform: none;
+      letter-spacing: normal;
+    }
+    .api-key-link:hover { text-decoration: underline; }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--fg-dim);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .field-input, .field-textarea, .field-select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field-input, .field-select { height: 35px; }
+    .field-input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .field-textarea { font-family: inherit; resize: vertical; min-height: 70px; line-height: 1.45; }
+    .field-input:focus, .field-textarea:focus, .field-select:focus { border-color: var(--blue); }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--comment);
+      line-height: 1.45;
+    }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    .btn-small {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-highlight);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-small:hover {
+      background: var(--blue);
+      color: var(--bg-dark);
+      border-color: var(--blue);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: var(--bg-dark);
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-bright);
+      border-color: var(--blue-bright);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .switch-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--fg-dim);
+      cursor: pointer;
+    }
+
+    .switch-label input[type="checkbox"] {
+      accent-color: var(--green);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Prompts */
+    .prompt-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px;
+      border-radius: 9px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+    }
+
+    .prompt-item.active {
+      border-color: var(--blue);
+    }
+
+    .prompt-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .prompt-header input[type="radio"] {
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .prompt-header label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--fg);
+      cursor: pointer;
+      flex: 1;
+    }
+
+    /* Summary Box */
+    .summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+      color: var(--fg-dim);
+      line-height: 1.45;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Memory Cards */
+    #memories-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .memory-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .memory-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .memory-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue-bright);
+    }
+
+    .memory-delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--comment);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0 3px;
+    }
+    .memory-delete-btn:hover { color: var(--red); }
+
+    .memory-content {
+      font-size: 12px;
+      color: var(--fg-dim);
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .memory-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .memory-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .memory-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(187, 154, 247, 0.14);
+      color: var(--magenta);
+      border: 1px solid rgba(187, 154, 247, 0.3);
+    }
+    .memory-date { font-size: 10px; color: var(--comment); }
+
+    /* SQL Box */
+    .sql-pre {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--blue-bright);
+      max-height: 240px;
+      white-space: pre;
+    }
+
+    /* Footer */
+    .panel-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-dark);
+    }
+
+    #reset-btn {
+      width: 100%;
+      padding: 8px;
+      background: transparent;
+      color: var(--red);
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: all 0.18s;
+    }
+    #reset-btn:hover { background: var(--red); color: var(--bg-dark); }
+
+    /* Reset Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 16, 24, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-box h4 { font-size: 16px; color: var(--fg); }
+    .modal-box p { font-size: 13px; color: var(--fg-dim); line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      background: var(--bg-highlight);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-danger {
+      padding: 8px 14px;
+      background: var(--red);
+      color: var(--bg-dark);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-highlight); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--comment); }
+
+    /* ── Responsive Smartphone ── */
+    @media (max-width: 780px) {
+      body { flex-direction: column; }
+
+      #chat-container {
+        padding: 10px 12px;
+        flex: 1;
+        min-height: 52vh;
+      }
+
+      .message-wrapper { max-width: 93%; }
+      .message { font-size: 14px; }
+
+      #side-panel {
+        width: 100%;
+        height: 44vh;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Linke Seite: Chat -->
+<div id="chat-container">
+  <div id="chat-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-dot" id="key-status-dot" title="Groq API-Key Status"></div>
+        <div>
+          <h1>KAI – KI Assistent</h1>
+          <span>Deutsch-Trainer · Token-Budget · Supabase</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" class="pill-btn tts-on" id="tts-toggle-btn" title="Sprachausgabe ein-/ausschalten">🔊 Vorlesen: AN</button>
+        <button type="button" class="pill-btn danger" id="tts-stop-top" title="Sprachausgabe stoppen">⏹ Stopp</button>
+      </div>
+    </div>
+
+    <div class="header-bottom">
+      <div class="mode-quickbar" id="mode-quickbar"></div>
+      <div class="meter-bar">
+        <span class="meter-badge db-off" id="db-status-badge">💾 Lokal</span>
+        <span class="meter-badge" id="token-meter" title="Geschätzte Input-Tokens der letzten Anfrage">~0 tok</span>
+        <span class="meter-badge" id="rl-req-meter" title="Verbleibende Requests laut Groq Header">Req: –</span>
+        <span class="meter-badge" id="rl-tok-meter" title="Verbleibende Tokens laut Groq Header">Tok: –</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="chat-messages"></div>
+  <div id="status"></div>
+
+  <div id="input-area">
+    <button type="button" id="mic-btn" title="Sprachaufnahme starten / stoppen">🎤</button>
+    <textarea id="text-input" placeholder="Nachricht eingeben… (z. B. „vokabel speichern: nachhaltig = umweltfreundlich, dauerhaft“)" rows="1"></textarea>
+    <button type="button" id="send-btn" title="Senden">&#9658;</button>
+  </div>
+</div>
+
+<!-- Rechte Seite: Side-Panel -->
+<div id="side-panel">
+  <div class="panel-tabs">
+    <button type="button" class="tab-btn active" data-tab="prompts">💬 Prompts</button>
+    <button type="button" class="tab-btn" data-tab="memory">📌 Merken (<span id="memory-count">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="limits">⏱ Limits</button>
+    <button type="button" class="tab-btn" data-tab="setup">⚙️ Setup</button>
+  </div>
+
+  <!-- Tab 1: Chat / Prompts -->
+  <div class="tab-content active" id="tab-prompts">
+    <div class="section-title"><span>Modi &amp; System-Prompts</span></div>
+    <p class="hint-text">Jeder Modus ist direkt editierbar und wird lokal (sowie bei aktiver Verbindung in Supabase <code>kai_prompts</code>) gespeichert.</p>
+    <div id="prompts-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+  </div>
+
+  <!-- Tab 2: Merken / Vokabel- & Wissensspeicher -->
+  <div class="tab-content" id="tab-memory">
+    <div class="switch-row">
+      <label class="switch-label" for="use-knowledge-toggle">
+        <input type="checkbox" id="use-knowledge-toggle" checked>
+        <span>Wissen automatisch einbeziehen</span>
+      </label>
+    </div>
+
+    <div>
+      <div class="section-title"><span>➕ Neu merken / Vokabel</span></div>
+      <div style="display: flex; flex-direction: column; gap: 7px; margin-top: 8px;">
+        <input type="text" id="mem-title-input" class="field-input" placeholder="Titel / Vokabel (z. B. „aufmerksam“)">
+        <textarea id="mem-content-input" class="field-textarea" placeholder="Bedeutung, Beispielsatz, Notiz oder Code-Snippet…"></textarea>
+        <input type="text" id="mem-tags-input" class="field-input" placeholder="Tags (kommagetrennt, z. B. vokabel, b2)">
+        <button type="button" class="btn-small btn-primary" id="mem-save-btn">Speichern</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>🔍 Gespeicherte Einträge</span></div>
+      <input type="text" id="mem-search-input" class="field-input" style="margin-top: 8px;" placeholder="Suchen nach Wort, Tag oder Inhalt…">
+    </div>
+
+    <div id="memories-list"></div>
+  </div>
+
+  <!-- Tab 3: Limits / Token-Budget & Sliding Window -->
+  <div class="tab-content" id="tab-limits">
+    <div class="section-title"><span>📊 Token-Budget &amp; Fenster</span></div>
+    <div class="grid-2">
+      <div>
+        <label class="field-label" for="limit-input-tokens">Max. Input-Tokens</label>
+        <input type="number" id="limit-input-tokens" class="field-input mono" min="500" max="32000" step="100" value="4000">
+      </div>
+      <div>
+        <label class="field-label" for="limit-memory-tokens">Max. Memory-Tokens</label>
+        <input type="number" id="limit-memory-tokens" class="field-input mono" min="100" max="4000" step="50" value="700">
+      </div>
+    </div>
+
+    <div>
+      <label class="field-label" for="limit-max-messages">Max. Chat-Nachrichten im Fenster</label>
+      <input type="number" id="limit-max-messages" class="field-input mono" min="2" max="50" step="1" value="12">
+    </div>
+
+    <div class="section-title"><span>🧠 Rollierende Zusammenfassung</span></div>
+    <div class="switch-row">
+      <label class="switch-label" for="auto-summary-toggle">
+        <input type="checkbox" id="auto-summary-toggle" checked>
+        <span>Alte Nachrichten automatisch verdichten</span>
+      </label>
+    </div>
+
+    <div>
+      <label class="field-label" for="summary-model-select">Housekeeping-Modell (Zusammenfassung)</label>
+      <select id="summary-model-select" class="field-select">
+        <option value="__same__">Gleiches Modell wie Chat</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="section-title">
+        <span>Aktuelle Zusammenfassung</span>
+        <span style="font-size: 10px; color: var(--comment); text-transform: none;" id="summary-token-info">0 tok</span>
+      </div>
+      <div class="summary-box" id="summary-preview" style="margin-top: 6px;">Noch keine Zusammenfassung vorhanden.</div>
+      <div class="btn-row" style="margin-top: 8px;">
+        <button type="button" class="btn-small" id="summarize-now-btn">Jetzt verdichten</button>
+        <button type="button" class="btn-small" id="clear-summary-btn">Leeren</button>
+      </div>
+    </div>
+
+    <p class="hint-text">
+      Alle Groq-Anfragen laufen sequenziell über eine Queue (≥400 ms Abstand). Bei <code>HTTP 429</code> wird <code>retry-after</code> bzw. Exponential Backoff (1,5s / 3s / 6s) genutzt.
+    </p>
+  </div>
+
+  <!-- Tab 4: Setup (Groq + Supabase REST + SQL) -->
+  <div class="tab-content" id="tab-setup">
+    <div>
+      <div class="section-title">
+        <span>🔑 Groq API Key</span>
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="api-key-link">Key erstellen ↗</a>
+      </div>
+      <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 7px;">
+        <input type="password" id="api-key-input" class="field-input mono" placeholder="gsk_...">
+        <label class="field-label" for="model-select" style="margin-top: 2px;">Aktives Chat-Modell</label>
+        <div class="btn-row">
+          <select id="model-select" class="field-select" style="flex: 1;"></select>
+          <button type="button" class="btn-small" id="refresh-models-btn" style="flex: 0 0 auto;" title="Modelle von Groq laden">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>🗄️ Supabase REST API</span></div>
+      <div style="display: flex; flex-direction: column; gap: 7px; margin-top: 8px;">
+        <input type="url" id="sb-url-input" class="field-input mono" placeholder="https://xyz.supabase.co">
+        <input type="password" id="sb-key-input" class="field-input mono" placeholder="Supabase Anon / Publishable Key">
+        <p class="hint-text">Reines <code>fetch</code> ohne CDN-Zwang. Niemals den <code>service_role</code>-Key im Browser eintragen!</p>
+        <div class="btn-row">
+          <button type="button" class="btn-small btn-primary" id="sb-connect-btn">Verbinden / Sync</button>
+          <button type="button" class="btn-small" id="sb-disconnect-btn">Trennen</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">
+        <span>📜 SQL-Schema (inkl. pgvector)</span>
+        <button type="button" class="copy-code-btn" id="copy-sql-btn">Kopieren</button>
+      </div>
+      <pre class="sql-pre" id="sql-schema-code" style="margin-top: 8px;"></pre>
+    </div>
+  </div>
+
+  <div class="panel-footer">
+    <button type="button" id="reset-btn">🗑 Chat zurücksetzen</button>
+  </div>
+</div>
+
+<!-- Bestätigungs-Modal: Chat zurücksetzen -->
+<div id="reset-modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h4>Chat wirklich zurücksetzen?</h4>
+    <p>Der Chat-Verlauf und die laufende Zusammenfassung werden lokal (und bei aktiver Verbindung in Supabase) gelöscht. Dein <strong>Vokabel- &amp; Wissensspeicher</strong>, Prompts und API-Keys bleiben erhalten.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="reset-cancel-btn">Abbrechen</button>
+      <button type="button" class="btn-danger" id="reset-confirm-btn">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SQL-Schema für Supabase (inkl. pgvector & RLS-Hinweise) ──
+const SUPABASE_SQL_SCHEMA = `-- 1. pgvector aktivieren (im Supabase Free Tier verfügbar)
+create extension if not exists vector;
+
+-- 2. Chat-Verlauf
+create table if not exists public.kai_messages (
+  id uuid primary key default gen_random_uuid(),
+  role text not null check (role in ('user', 'assistant', 'system')),
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+-- 3. System-Prompts (Slot 0..3)
+create table if not exists public.kai_prompts (
+  slot int primary key,
+  content text not null,
+  updated_at timestamptz not null default now()
+);
+
+-- 4. Vokabel- & Wissensspeicher ("Merken") mit optionalem Embedding
+create table if not exists public.kai_memories (
+  id uuid primary key default gen_random_uuid(),
+  title text not null default '',
+  content text not null,
+  tags text[] not null default '{}',
+  embedding vector(1536),
+  created_at timestamptz not null default now()
+);
+
+-- 5. RLS aktivieren (für GitHub Pages idealerweise mit Supabase Auth absichern!)
+alter table public.kai_messages enable row level security;
+alter table public.kai_prompts  enable row level security;
+alter table public.kai_memories enable row level security;
+
+-- Einfache Demo-Policies für privaten Single-User-Test mit Anon Key:
+create policy "kai_messages_all" on public.kai_messages for all using (true) with check (true);
+create policy "kai_prompts_all"  on public.kai_prompts  for all using (true) with check (true);
+create policy "kai_memories_all" on public.kai_memories for all using (true) with check (true);`;
+
+// ── Modi / Standard-Prompts ──
+const MODES = [
+  {
+    id: 0,
+    shortLabel: '📚 Deutsch-Trainer',
+    title: 'Vokabel- & Deutsch-Trainer',
+    defaultPrompt: 'Du bist KAI, ein geduldiger Deutsch-Lehrer und Vokabeltrainer. Korrigiere Fehler freundlich, erkläre Grammatik kurz und verständlich, gib passende Beispielsätze und stelle bei Bedarf eine kurze Übungsfrage. Halte Antworten kompakt, damit sie gut vorlesbar sind.'
+  },
+  {
+    id: 1,
+    shortLabel: '💬 Allgemein',
+    title: 'Allgemein',
+    defaultPrompt: 'Du bist KAI, ein freundlicher, präziser Alltagsassistent. Antworte auf Deutsch klar, strukturiert und praxisnah.'
+  },
+  {
+    id: 2,
+    shortLabel: '💻 Entwickler',
+    title: 'Softwareentwickler',
+    defaultPrompt: 'Du bist ein erfahrener Softwareentwickler. Hilf präzise bei C/C++, Python, Debugging, Algorithmen und Architektur. Erkläre kurz und liefere sauberen, kommentierten Code.'
+  },
+  {
+    id: 3,
+    shortLabel: '✍️ Kreativ',
+    title: 'Kreativ / Schreiben',
+    defaultPrompt: 'Du bist ein kreativer Schreibassistent. Hilf beim Verfassen, Umformulieren und Verbessern von Texten, Ideen und E-Mails auf Deutsch.'
+  }
+];
+
+const SAFE_DEFAULT_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'compound'];
+
+// ── DOM-Referenzen ──
+const chatMessages       = document.getElementById('chat-messages');
+const textInput          = document.getElementById('text-input');
+const micBtn             = document.getElementById('mic-btn');
+const sendBtn            = document.getElementById('send-btn');
+const statusEl           = document.getElementById('status');
+const keyStatusDot       = document.getElementById('key-status-dot');
+const dbStatusBadge      = document.getElementById('db-status-badge');
+const tokenMeter         = document.getElementById('token-meter');
+const rlReqMeter         = document.getElementById('rl-req-meter');
+const rlTokMeter         = document.getElementById('rl-tok-meter');
+const ttsToggleBtn       = document.getElementById('tts-toggle-btn');
+const ttsStopTop         = document.getElementById('tts-stop-top');
+const modeQuickbar       = document.getElementById('mode-quickbar');
+const promptsList        = document.getElementById('prompts-list');
+
+// Memory UI
+const memoryCountEl      = document.getElementById('memory-count');
+const useKnowledgeToggle = document.getElementById('use-knowledge-toggle');
+const memTitleInput      = document.getElementById('mem-title-input');
+const memContentInput    = document.getElementById('mem-content-input');
+const memTagsInput       = document.getElementById('mem-tags-input');
+const memSaveBtn         = document.getElementById('mem-save-btn');
+const memSearchInput     = document.getElementById('mem-search-input');
+const memoriesListEl     = document.getElementById('memories-list');
+
+// Limits UI
+const limitInputTokensEl  = document.getElementById('limit-input-tokens');
+const limitMemoryTokensEl = document.getElementById('limit-memory-tokens');
+const limitMaxMessagesEl  = document.getElementById('limit-max-messages');
+const autoSummaryToggle   = document.getElementById('auto-summary-toggle');
+const summaryModelSelect  = document.getElementById('summary-model-select');
+const summaryPreviewEl    = document.getElementById('summary-preview');
+const summaryTokenInfoEl  = document.getElementById('summary-token-info');
+const summarizeNowBtn     = document.getElementById('summarize-now-btn');
+const clearSummaryBtn     = document.getElementById('clear-summary-btn');
+
+// Setup UI
+const apiKeyInput        = document.getElementById('api-key-input');
+const modelSelect        = document.getElementById('model-select');
+const refreshModelsBtn   = document.getElementById('refresh-models-btn');
+const sbUrlInput         = document.getElementById('sb-url-input');
+const sbKeyInput         = document.getElementById('sb-key-input');
+const sbConnectBtn       = document.getElementById('sb-connect-btn');
+const sbDisconnectBtn    = document.getElementById('sb-disconnect-btn');
+const sqlSchemaCode      = document.getElementById('sql-schema-code');
+const copySqlBtn         = document.getElementById('copy-sql-btn');
+
+// Reset Modal
+const resetBtn           = document.getElementById('reset-btn');
+const resetModal         = document.getElementById('reset-modal');
+const resetCancelBtn     = document.getElementById('reset-cancel-btn');
+const resetConfirmBtn    = document.getElementById('reset-confirm-btn');
+
+// ── State ──
+let chatHistory      = [];
+let memories         = [];
+let prompts          = MODES.map(m => m.defaultPrompt);
+let activeMode       = 0;
+let chatSummary      = '';
+let summarizedCount  = 0; // Anzahl bereits in chatSummary verdichteter Nachrichten
+let isRecording      = false;
+let mediaRecorder    = null;
+let audioChunks      = [];
+let availableModels  = [...SAFE_DEFAULT_MODELS];
+let currentModel     = SAFE_DEFAULT_MODELS[0];
+let summaryModel     = '__same__';
+let ttsEnabled       = true;
+let useKnowledge     = true;
+let selectedVoice    = null;
+let isDbConnected    = false;
+
+let limits = {
+  maxInputTokens: 4000,
+  maxMemoryTokens: 700,
+  maxMessages: 12,
+  autoSummary: true
+};
+
+// ── Hilfsfunktionen ──
+function estimateTokens(text) {
+  return Math.ceil((text || '').length / 3.5);
+}
+
+function setStatus(text, type = '') {
+  statusEl.textContent = text;
+  statusEl.className = type;
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function generateId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function copyText(text, btn) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    const orig = btn.textContent;
+    btn.textContent = 'Kopiert!';
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  } catch {
+    setStatus('Kopieren fehlgeschlagen', 'error');
+  }
+  document.body.removeChild(ta);
+}
+
+function formatDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString('de-DE', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+  } catch {
+    return '';
+  }
+}
+
+// ── Seitenpanel Tabs ──
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
+
+// ── Sequenzielle Groq Request-Queue + 429 Backoff ──
+let groqQueue = Promise.resolve();
+let lastGroqRequestAt = 0;
+const MIN_REQUEST_GAP_MS = 400;
+
+function updateRateLimitHeaders(res) {
+  if (!res || !res.headers) return;
+  const remReq = res.headers.get('x-ratelimit-remaining-requests');
+  const remTok = res.headers.get('x-ratelimit-remaining-tokens');
+
+  if (remReq !== null) {
+    rlReqMeter.textContent = `Req: ${remReq}`;
+    rlReqMeter.classList.toggle('warn', Number(remReq) < 5);
+  }
+  if (remTok !== null) {
+    rlTokMeter.textContent = `Tok: ${remTok}`;
+    rlTokMeter.classList.toggle('warn', Number(remTok) < 1000);
+  }
+}
+
+function enqueueGroqRequest(taskFn) {
+  const run = async () => {
+    const elapsed = Date.now() - lastGroqRequestAt;
+    if (elapsed < MIN_REQUEST_GAP_MS) {
+      await sleep(MIN_REQUEST_GAP_MS - elapsed);
+    }
+
+    const backoffDelays = [1500, 3000, 6000];
+    let lastError = null;
+
+    for (let attempt = 0; attempt <= 2; attempt++) {
+      lastGroqRequestAt = Date.now();
+      const res = await taskFn();
+      updateRateLimitHeaders(res);
+
+      if (res.status !== 429) {
+        return res;
+      }
+
+      const retryAfterHeader = res.headers.get('retry-after');
+      let waitMs = backoffDelays[attempt] || 6000;
+      if (retryAfterHeader) {
+        const parsed = parseFloat(retryAfterHeader);
+        if (!Number.isNaN(parsed) && parsed > 0) waitMs = Math.ceil(parsed * 1000);
+      }
+
+      if (attempt < 2) {
+        setStatus(`⏳ Rate-Limit (429) – warte ${(waitMs / 1000).toFixed(1)}s und versuche erneut (${attempt + 1}/2)…`, 'warn');
+        await sleep(waitMs);
+      } else {
+        lastError = new Error('HTTP 429 – Groq Rate-Limit erreicht. Bitte kurz warten.');
+      }
+    }
+    throw lastError || new Error('HTTP 429');
+  };
+
+  const resultPromise = groqQueue.then(run, run);
+  groqQueue = resultPromise.catch(() => {});
+  return resultPromise;
+}
+
+// ── Supabase REST API (ohne CDN-Zwang) ──
+function getSbConfig() {
+  const url = sbUrlInput.value.trim().replace(/\/+$/, '');
+  const key = sbKeyInput.value.trim();
+  return { url, key };
+}
+
+function setDbBadge(connected) {
+  isDbConnected = connected;
+  if (connected) {
+    dbStatusBadge.textContent = '☁️ Supabase';
+    dbStatusBadge.className = 'meter-badge db-on';
+  } else {
+    dbStatusBadge.textContent = '💾 Lokal';
+    dbStatusBadge.className = 'meter-badge db-off';
+  }
+}
+
+async function sbFetch(path, options = {}) {
+  const { url, key } = getSbConfig();
+  if (!url || !key) throw new Error('Supabase Zugangsdaten fehlen');
+
+  const headers = {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+
+  const res = await fetch(`${url}/rest/v1/${path}`, { ...options, headers });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Supabase HTTP ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function connectSupabase(silent = false) {
+  const { url, key } = getSbConfig();
+  if (!url || !key) {
+    setDbBadge(false);
+    if (!silent) setStatus('Bitte Supabase URL und Anon Key eingeben.', 'error');
+    return;
+  }
+
+  try {
+    await sbFetch('kai_memories?select=id&limit=1');
+    localStorage.setItem('kai_sb_url', url);
+    localStorage.setItem('kai_sb_key', key);
+    setDbBadge(true);
+    if (!silent) setStatus('✅ Supabase REST verbunden & synchronisiert!', 'highlight');
+    await syncFromSupabase();
+  } catch (err) {
+    setDbBadge(false);
+    if (!silent) setStatus(err.message, 'error');
+  }
+}
+
+async function syncFromSupabase() {
+  if (!isDbConnected) return;
+  try {
+    const [remoteMsgs, remoteMems, remotePrompts] = await Promise.all([
+      sbFetch('kai_messages?select=role,content,created_at&order=created_at.asc'),
+      sbFetch('kai_memories?select=id,title,content,tags,created_at&order=created_at.desc'),
+      sbFetch('kai_prompts?select=slot,content')
+    ]);
+
+    if (Array.isArray(remoteMsgs) && remoteMsgs.length > 0) {
+      chatHistory = remoteMsgs.map(m => ({ role: m.role, content: m.content }));
+      localStorage.setItem('kai_history', JSON.stringify(chatHistory));
+      renderMessages();
+    }
+    if (Array.isArray(remoteMems)) {
+      memories = remoteMems;
+      localStorage.setItem('kai_memories', JSON.stringify(memories));
+      renderMemories();
+    }
+    if (Array.isArray(remotePrompts)) {
+      remotePrompts.forEach(p => {
+        if (p.slot >= 0 && p.slot < MODES.length && typeof p.content === 'string') {
+          prompts[p.slot] = p.content;
+          localStorage.setItem(`kai_sp_${p.slot}`, p.content);
+        }
+      });
+      renderPromptsUI();
+    }
+  } catch (err) {
+    console.warn('Supabase Sync Warnung:', err);
+  }
+}
+
+sbConnectBtn.addEventListener('click', () => connectSupabase(false));
+sbDisconnectBtn.addEventListener('click', () => {
+  localStorage.removeItem('kai_sb_url');
+  localStorage.removeItem('kai_sb_key');
+  sbUrlInput.value = '';
+  sbKeyInput.value = '';
+  setDbBadge(false);
+  setStatus('Supabase getrennt – läuft lokal weiter.');
+});
+
+// SQL-Schema anzeigen & kopieren
+sqlSchemaCode.textContent = SUPABASE_SQL_SCHEMA;
+copySqlBtn.addEventListener('click', () => copyText(SUPABASE_SQL_SCHEMA, copySqlBtn));
+
+// ── Modi & Prompts UI ──
+function renderModeQuickbar() {
+  modeQuickbar.innerHTML = '';
+  MODES.forEach(m => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-btn' + (activeMode === m.id ? ' active' : '');
+    btn.textContent = m.shortLabel;
+    btn.addEventListener('click', () => setActiveMode(m.id));
+    modeQuickbar.appendChild(btn);
+  });
+}
+
+function renderPromptsUI() {
+  promptsList.innerHTML = '';
+  MODES.forEach(m => {
+    const box = document.createElement('div');
+    box.className = 'prompt-item' + (activeMode === m.id ? ' active' : '');
+
+    const header = document.createElement('div');
+    header.className = 'prompt-header';
+
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'kai-mode';
+    radio.id = `mode-radio-${m.id}`;
+    radio.checked = activeMode === m.id;
+    radio.addEventListener('change', () => setActiveMode(m.id));
+
+    const label = document.createElement('label');
+    label.htmlFor = `mode-radio-${m.id}`;
+    label.textContent = `${m.shortLabel} – ${m.title}`;
+
+    header.appendChild(radio);
+    header.appendChild(label);
+
+    const ta = document.createElement('textarea');
+    ta.className = 'field-textarea';
+    ta.value = prompts[m.id] ?? m.defaultPrompt;
+    ta.placeholder = `System-Prompt für ${m.title}…`;
+    ta.addEventListener('change', () => {
+      prompts[m.id] = ta.value;
+      localStorage.setItem(`kai_sp_${m.id}`, ta.value);
+      if (isDbConnected) {
+        sbFetch('kai_prompts', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify({
+            slot: m.id,
+            content: ta.value,
+            updated_at: new Date().toISOString()
+          })
+        }).catch(err => console.warn('Prompt Sync:', err));
+      }
+      setStatus(`Prompt „${m.title}“ gespeichert`, 'highlight');
+    });
+
+    box.appendChild(header);
+    box.appendChild(ta);
+    promptsList.appendChild(box);
+  });
+}
+
+function setActiveMode(id) {
+  activeMode = id;
+  localStorage.setItem('kai_active_prompt', String(id));
+  renderModeQuickbar();
+  renderPromptsUI();
+  setStatus(`Modus aktiv: ${MODES[id].title}`);
+}
+
+// ── Wissens- & Vokabelspeicher ("Merken") ──
+async function saveMemory({ title = '', content = '', tags = [] }) {
+  const cleanContent = content.trim();
+  if (!cleanContent) return null;
+
+  const cleanTags = Array.isArray(tags)
+    ? tags.map(t => t.trim()).filter(Boolean)
+    : String(tags).split(',').map(t => t.trim()).filter(Boolean);
+
+  const entry = {
+    id: generateId(),
+    title: title.trim() || cleanContent.slice(0, 42) + (cleanContent.length > 42 ? '…' : ''),
+    content: cleanContent,
+    tags: cleanTags,
+    created_at: new Date().toISOString()
+  };
+
+  memories.unshift(entry);
+  localStorage.setItem('kai_memories', JSON.stringify(memories));
+  renderMemories();
+
+  if (isDbConnected) {
+    sbFetch('kai_memories', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify(entry)
+    }).catch(err => console.warn('Memory Sync:', err));
+  }
+  return entry;
+}
+
+async function deleteMemory(id) {
+  memories = memories.filter(m => m.id !== id);
+  localStorage.setItem('kai_memories', JSON.stringify(memories));
+  renderMemories();
+
+  if (isDbConnected) {
+    sbFetch(`kai_memories?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    }).catch(err => console.warn('Memory Delete Sync:', err));
+  }
+  setStatus('Eintrag gelöscht');
+}
+
+function renderMemories() {
+  memoryCountEl.textContent = memories.length;
+  const query = memSearchInput.value.trim().toLowerCase();
+
+  const filtered = memories.filter(m => {
+    if (!query) return true;
+    return `${m.title} ${m.content} ${(m.tags || []).join(' ')}`.toLowerCase().includes(query);
+  });
+
+  memoriesListEl.innerHTML = '';
+  if (filtered.length === 0) {
+    memoriesListEl.innerHTML = `<div class="hint-text" style="text-align:center; padding: 12px 0;">${query ? 'Keine Treffer.' : 'Noch nichts gemerkt.'}</div>`;
+    return;
+  }
+
+  filtered.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    const tagsHtml = (m.tags || []).map(t => `<span class="memory-tag">#${escapeHtml(t)}</span>`).join('');
+    card.innerHTML = `
+      <div class="memory-card-header">
+        <div class="memory-title">${escapeHtml(m.title || 'Notiz')}</div>
+        <button type="button" class="memory-delete-btn" title="Löschen">✕</button>
+      </div>
+      <div class="memory-content">${escapeHtml(m.content)}</div>
+      <div class="memory-meta">
+        <div class="memory-tags">${tagsHtml}</div>
+        <div class="memory-date">${formatDate(m.created_at)}</div>
+      </div>`;
+    card.querySelector('.memory-delete-btn').addEventListener('click', () => deleteMemory(m.id));
+    memoriesListEl.appendChild(card);
+  });
+}
+
+memSaveBtn.addEventListener('click', async () => {
+  const content = memContentInput.value.trim();
+  if (!content) {
+    setStatus('Bitte Inhalt/Bedeutung eingeben.', 'error');
+    memContentInput.focus();
+    return;
+  }
+  await saveMemory({
+    title: memTitleInput.value,
+    content,
+    tags: memTagsInput.value
+  });
+  memTitleInput.value = '';
+  memContentInput.value = '';
+  memTagsInput.value = '';
+  setStatus('📌 Im Tab „Merken“ gespeichert!', 'highlight');
+});
+
+memSearchInput.addEventListener('input', renderMemories);
+useKnowledgeToggle.addEventListener('change', () => {
+  useKnowledge = useKnowledgeToggle.checked;
+  localStorage.setItem('kai_use_knowledge', String(useKnowledge));
+});
+
+function getRelevantMemoriesBounded(userQuery, tokenBudget) {
+  if (!useKnowledge || memories.length === 0 || tokenBudget <= 0) return [];
+
+  const words = (userQuery || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 3);
+
+  const scored = memories.map(m => {
+    const t = (m.title || '').toLowerCase();
+    const c = (m.content || '').toLowerCase();
+    const tg = (m.tags || []).join(' ').toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (tg.includes(w)) score += 3;
+      if (t.includes(w)) score += 2;
+      if (c.includes(w)) score += 1;
+    }
+    return { m, score };
+  });
+
+  const ordered = words.length > 0
+    ? scored.filter(s => s.score > 0).sort((a, b) => b.score - a.score).map(s => s.m)
+    : memories.slice(0, 4);
+
+  const selected = [];
+  let usedTokens = 0;
+  for (const item of ordered) {
+    const line = `- ${item.title}: ${item.content}${item.tags?.length ? ` [${item.tags.join(', ')}]` : ''}`;
+    const tok = estimateTokens(line);
+    if (usedTokens + tok > tokenBudget) break;
+    selected.push(line);
+    usedTokens += tok;
+  }
+  return selected;
+}
+
+// ── Limits & Sliding Window + Auto-Zusammenfassung ──
+function saveLimits() {
+  limits = {
+    maxInputTokens: Math.max(500, parseInt(limitInputTokensEl.value, 10) || 4000),
+    maxMemoryTokens: Math.max(100, parseInt(limitMemoryTokensEl.value, 10) || 700),
+    maxMessages: Math.max(2, parseInt(limitMaxMessagesEl.value, 10) || 12),
+    autoSummary: autoSummaryToggle.checked
+  };
+  localStorage.setItem('kai_limits', JSON.stringify(limits));
+}
+
+[limitInputTokensEl, limitMemoryTokensEl, limitMaxMessagesEl, autoSummaryToggle].forEach(el => {
+  el.addEventListener('change', saveLimits);
+});
+
+function renderSummaryUI() {
+  if (chatSummary) {
+    summaryPreviewEl.textContent = chatSummary;
+    summaryTokenInfoEl.textContent = `~${estimateTokens(chatSummary)} tok (${summarizedCount} Nachr.)`;
+  } else {
+    summaryPreviewEl.textContent = 'Noch keine Zusammenfassung vorhanden.';
+    summaryTokenInfoEl.textContent = '0 tok';
+  }
+}
+
+clearSummaryBtn.addEventListener('click', () => {
+  chatSummary = '';
+  summarizedCount = 0;
+  localStorage.removeItem('kai_summary');
+  localStorage.removeItem('kai_summarized_count');
+  renderSummaryUI();
+  setStatus('Zusammenfassung geleert');
+});
+
+function buildBoundedMessages(userQuery) {
+  let systemContent = (prompts[activeMode] || MODES[activeMode].defaultPrompt).trim();
+
+  if (chatSummary) {
+    systemContent += `\n\nKurz-Zusammenfassung des bisherigen Gesprächs:\n${chatSummary}`;
+  }
+
+  const memLines = getRelevantMemoriesBounded(userQuery, limits.maxMemoryTokens);
+  if (memLines.length > 0) {
+    systemContent += `\n\nGespeicherte Vokabeln/Wissen des Nutzers:\n${memLines.join('\n')}`;
+  }
+
+  const sysMsg = { role: 'system', content: systemContent };
+  let totalTokens = estimateTokens(systemContent);
+
+  const visibleHistory = chatHistory.filter(m => m.role !== 'system');
+  const tail = visibleHistory.slice(-limits.maxMessages);
+  const kept = [];
+
+  for (let i = tail.length - 1; i >= 0; i--) {
+    const msg = tail[i];
+    const tok = estimateTokens(msg.content) + 6;
+    if (totalTokens + tok > limits.maxInputTokens && kept.length > 0) break;
+    kept.unshift({ role: msg.role, content: msg.content });
+    totalTokens += tok;
+  }
+
+  tokenMeter.textContent = `~${totalTokens} tok`;
+  tokenMeter.classList.toggle('warn', totalTokens > limits.maxInputTokens * 0.85);
+
+  return { messages: [sysMsg, ...kept], estimatedTokens: totalTokens };
+}
+
+async function maybeSummarizeOlderMessages(force = false) {
+  if (!force && !limits.autoSummary) return;
+
+  const visible = chatHistory.filter(m => m.role !== 'system');
+  const overflowCount = visible.length - limits.maxMessages;
+  if (overflowCount <= 0) return;
+
+  const newToSummarize = visible.slice(summarizedCount, overflowCount);
+  if (!force && newToSummarize.length < 4) return; // Sparsam: erst ab 4 herausgefallenen Nachrichten
+  if (newToSummarize.length === 0) return;
+
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) return;
+
+  const modelToUse = summaryModel === '__same__' ? currentModel : summaryModel;
+  const transcript = newToSummarize
+    .map(m => `${m.role === 'user' ? 'Nutzer' : 'KAI'}: ${m.content}`)
+    .join('\n');
+
+  const promptMessages = [
+    {
+      role: 'system',
+      content: 'Erstelle eine sehr kompakte deutsche Zusammenfassung (max. 180 Wörter) des bisherigen Gesprächs. Behalte wichtige Vokabeln, Korrekturen, Lernziele und Fakten bei.'
+    },
+    {
+      role: 'user',
+      content: `${chatSummary ? `Bisherige Zusammenfassung:\n${chatSummary}\n\n` : ''}Neue zu integrierende Nachrichten:\n${transcript}`
+    }
+  ];
+
+  try {
+    const res = await enqueueGroqRequest(() =>
+      fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ model: modelToUse, messages: promptMessages, temperature: 0.3 })
+      })
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    const newSum = (data.choices?.[0]?.message?.content || '').trim();
+    if (newSum) {
+      chatSummary = newSum;
+      summarizedCount = overflowCount;
+      localStorage.setItem('kai_summary', chatSummary);
+      localStorage.setItem('kai_summarized_count', String(summarizedCount));
+      renderSummaryUI();
+    }
+  } catch (err) {
+    console.warn('Auto-Zusammenfassung übersprungen:', err.message);
+  }
+}
+
+summarizeNowBtn.addEventListener('click', () => {
+  setStatus('Verdichte ältere Nachrichten…');
+  maybeSummarizeOlderMessages(true).then(() => setStatus('Zusammenfassung aktualisiert', 'highlight'));
+});
+
+// ── Modelle ──
+function isChatModel(modelId) {
+  const l = (modelId || '').toLowerCase();
+  return !(
+    l.includes('whisper') || l.includes('transcription') || l.includes('tts') ||
+    l.includes('speech') || l.includes('audio') || l.includes('guard') ||
+    l.includes('moderation') || l.includes('orpheus') || l.includes('playai')
+  );
+}
+
+function renderModelSelects() {
+  modelSelect.innerHTML = '';
+  summaryModelSelect.innerHTML = '<option value="__same__">Gleiches Modell wie Chat</option>';
+
+  availableModels.forEach(m => {
+    const opt1 = document.createElement('option');
+    opt1.value = m;
+    opt1.textContent = m;
+    if (m === currentModel) opt1.selected = true;
+    modelSelect.appendChild(opt1);
+
+    const opt2 = document.createElement('option');
+    opt2.value = m;
+    opt2.textContent = m;
+    if (m === summaryModel) opt2.selected = true;
+    summaryModelSelect.appendChild(opt2);
+  });
+}
+
+modelSelect.addEventListener('change', () => {
+  currentModel = modelSelect.value;
+  localStorage.setItem('kai_model', currentModel);
+  setStatus(`Modell: ${currentModel}`);
+});
+
+summaryModelSelect.addEventListener('change', () => {
+  summaryModel = summaryModelSelect.value;
+  localStorage.setItem('kai_summary_model', summaryModel);
+});
+
+async function loadModels(silent = false) {
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) return;
+  try {
+    const res = await enqueueGroqRequest(() =>
+      fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      })
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const list = (data.data || []).map(m => m.id).filter(Boolean).filter(isChatModel).sort();
+    if (list.length > 0) {
+      availableModels = list;
+      if (!availableModels.includes(currentModel)) {
+        currentModel = SAFE_DEFAULT_MODELS.find(m => availableModels.includes(m)) || availableModels[0];
+        localStorage.setItem('kai_model', currentModel);
+      }
+      renderModelSelects();
+      if (!silent) setStatus(`${availableModels.length} Modelle geladen`, 'highlight');
+    }
+  } catch (err) {
+    if (!silent) setStatus('Modell-Fehler: ' + err.message, 'error');
+  }
+}
+
+refreshModelsBtn.addEventListener('click', () => loadModels(false));
+
+apiKeyInput.addEventListener('change', () => {
+  localStorage.setItem('kai_api_key', apiKeyInput.value.trim());
+  updateKeyDot();
+  if (apiKeyInput.value.trim()) loadModels(true);
+});
+
+function updateKeyDot() {
+  const has = apiKeyInput.value.trim().length > 0;
+  keyStatusDot.classList.toggle('warning', !has);
+  keyStatusDot.title = has ? 'Groq API-Key hinterlegt' : 'Bitte Groq API-Key im Tab Setup eingeben';
+}
+
+// ── Markdown (XSS-sicher) ──
+function formatInlineMarkdown(text) {
+  const codes = [];
+  let s = escapeHtml(text).replace(/`([^`\n]+)`/g, (_, c) => {
+    codes.push(`<code class="inline-code">${c}</code>`);
+    return `\x00IC${codes.length - 1}\x00`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/\x00IC(\d+)\x00/g, (_, i) => codes[Number(i)]);
+  return s;
+}
+
+function renderMarkdown(rawText) {
+  const blocks = [];
+  const withPH = rawText.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const cleanLang = escapeHtml((lang || 'code').trim());
+    const cleanCode = code.replace(/\n$/, '');
+    blocks.push(`
+      <div class="code-block-wrapper">
+        <div class="code-block-header">
+          <span>${cleanLang}</span>
+          <button type="button" class="copy-code-btn" data-code="${escapeHtml(cleanCode)}">Kopieren</button>
+        </div>
+        <pre><code>${escapeHtml(cleanCode)}</code></pre>
+      </div>`);
+    return `\n\x00CB${blocks.length - 1}\x00\n`;
+  });
+
+  let html = '';
+  let inList = false;
+  for (const line of withPH.split('\n')) {
+    const t = line.trim();
+    if (/^\x00CB\d+\x00$/.test(t)) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += blocks[Number(t.replace(/\D/g, ''))];
+      continue;
+    }
+    const li = line.match(/^\s*[-*]\s+(.+)/);
+    if (li) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${formatInlineMarkdown(li[1])}</li>`;
+    } else {
+      if (inList) { html += '</ul>'; inList = false; }
+      if (t !== '') html += `<p>${formatInlineMarkdown(line)}</p>`;
+    }
+  }
+  if (inList) html += '</ul>';
+  return html;
+}
+
+// ── Chat Rendern & Speichern ──
+function renderMessages() {
+  chatMessages.innerHTML = '';
+  const visible = chatHistory.filter(m => m.role !== 'system');
+
+  if (visible.length === 0) {
+    const card = document.createElement('div');
+    card.className = 'welcome-card';
+    card.innerHTML = `
+      <h2>Willkommen bei KAI 👋</h2>
+      <p>Aktiver Modus: <strong>${escapeHtml(MODES[activeMode].title)}</strong>. Schreib oder sprich einfach los!</p>
+      <div class="welcome-tips">
+        <span class="welcome-tip">„vokabel speichern: Wort = Bedeutung“</span>
+        <span class="welcome-tip">„merk dir: …“</span>
+        <span class="welcome-tip">📌 Merken-Button an jeder Nachricht</span>
+      </div>`;
+    chatMessages.appendChild(card);
+    return;
+  }
+
+  visible.forEach(msg => {
+    const wrap = document.createElement('div');
+    wrap.className = `message-wrapper ${msg.role}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message';
+    if (msg.role === 'assistant') {
+      bubble.innerHTML = renderMarkdown(msg.content);
+      bubble.querySelectorAll('.copy-code-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.getAttribute('data-code') || '', btn));
+      });
+    } else {
+      bubble.innerHTML = formatInlineMarkdown(msg.content).replace(/\n/g, '<br>');
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+
+    const remBtn = document.createElement('button');
+    remBtn.type = 'button';
+    remBtn.className = 'msg-action-btn';
+    remBtn.textContent = '📌 Merken';
+    remBtn.addEventListener('click', async () => {
+      await saveMemory({
+        title: activeMode === 0 ? 'Vokabel / Korrektur' : (msg.role === 'user' ? 'Notiz' : 'KAI-Antwort'),
+        content: msg.content,
+        tags: [activeMode === 0 ? 'deutsch' : 'chat']
+      });
+      setStatus('📌 Im Tab „Merken“ gespeichert!', 'highlight');
+    });
+
+    actions.appendChild(remBtn);
+    wrap.appendChild(bubble);
+    wrap.appendChild(actions);
+    chatMessages.appendChild(wrap);
+  });
+
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function pushMessage(role, content) {
+  chatHistory.push({ role, content });
+  localStorage.setItem('kai_history', JSON.stringify(chatHistory));
+  renderMessages();
+
+  if (isDbConnected) {
+    sbFetch('kai_messages', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ role, content, created_at: new Date().toISOString() })
+    }).catch(err => console.warn('Message Sync:', err));
+  }
+}
+
+// ── Chat senden inkl. Speicher-Befehle ──
+const MEMORY_CMD_REGEX = /^(?:merk\s+dir|merke\s+dir|speichere|vokabel\s+speichern|notiere)\s*:\s*(.+)$/is;
+
+async function sendMessage() {
+  const text = textInput.value.trim();
+  if (!text) return;
+
+  textInput.value = '';
+  autoResize();
+
+  const cmdMatch = text.match(MEMORY_CMD_REGEX);
+  if (cmdMatch) {
+    const content = cmdMatch[1].trim();
+    await pushMessage('user', text);
+    const saved = await saveMemory({
+      title: content.split('=')[0].trim().slice(0, 40),
+      content,
+      tags: /vokabel/i.test(text) ? ['vokabel', 'deutsch'] : ['notiz']
+    });
+    const reply = `📌 Gespeichert: **${saved.title}**\n\nDu findest den Eintrag jederzeit im Tab **Merken**.`;
+    await pushMessage('assistant', reply);
+    setStatus('📌 Eintrag gespeichert', 'highlight');
+    speak('Alles klar, ich habe das gespeichert.');
+    return;
+  }
+
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    setStatus('⚠️ Bitte im Tab „Setup“ deinen Groq API-Key eintragen!', 'error');
+    textInput.value = text;
+    autoResize();
+    return;
+  }
+
+  await pushMessage('user', text);
+  const { messages } = buildBoundedMessages(text);
+
+  setStatus('KAI denkt…');
+  sendBtn.disabled = true;
+
+  try {
+    const res = await enqueueGroqRequest(() =>
+      fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ model: currentModel, messages, temperature: 0.7 })
+      })
+    );
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const reply = (data.choices?.[0]?.message?.content || '').trim();
+
+    await pushMessage('assistant', reply);
+    setStatus('');
+    speak(reply);
+
+    // Nachgelagerte, sparsame Auto-Zusammenfassung über dieselbe Queue
+    if (limits.autoSummary) {
+      maybeSummarizeOlderMessages(false);
+    }
+  } catch (err) {
+    setStatus('Fehler: ' + err.message, 'error');
+  } finally {
+    sendBtn.disabled = false;
+    textInput.focus();
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+textInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function autoResize() {
+  textInput.style.height = '26px';
+  textInput.style.height = Math.min(textInput.scrollHeight, 130) + 'px';
+}
+textInput.addEventListener('input', autoResize);
+
+// ── Mikrofon & Whisper ──
+micBtn.addEventListener('click', async () => {
+  if (isRecording) stopRecording();
+  else await startRecording();
+});
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg']
+      .find(t => MediaRecorder.isTypeSupported(t)) || 'audio/webm';
+
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+    mediaRecorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      await transcribe(new Blob(audioChunks, { type: mime }), mime);
+    };
+
+    mediaRecorder.start();
+    isRecording = true;
+    micBtn.classList.add('recording');
+    micBtn.textContent = '⏹';
+    setStatus('Aufnahme läuft… erneut klicken zum Stoppen', 'error');
+  } catch (err) {
+    setStatus('Mikrofon-Fehler: ' + err.message, 'error');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    isRecording = false;
+    micBtn.classList.remove('recording');
+    micBtn.textContent = '🎤';
+    setStatus('Transkribiere…');
+  }
+}
+
+async function transcribe(blob, mime) {
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    setStatus('⚠️ Bitte Groq API-Key im Tab „Setup“ eintragen!', 'error');
+    return;
+  }
+  const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+  const form = new FormData();
+  form.append('file', blob, `audio.${ext}`);
+  form.append('model', 'whisper-large-v3-turbo');
+  form.append('language', 'de');
+  form.append('response_format', 'json');
+
+  try {
+    const res = await enqueueGroqRequest(() =>
+      fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form
+      })
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const text = (data.text || '').trim();
+    if (text) {
+      textInput.value = text;
+      autoResize();
+      setStatus('Transkription fertig – Senden mit Enter oder ▶', 'highlight');
+    } else {
+      setStatus('Keine Sprache erkannt');
+    }
+  } catch (err) {
+    setStatus('Transkriptions-Fehler: ' + err.message, 'error');
+  }
+}
+
+// ── TTS (Vorlesen Ein/Aus + Stopp) ──
+function updateTtsButton() {
+  ttsToggleBtn.textContent = ttsEnabled ? '🔊 Vorlesen: AN' : '🔇 Vorlesen: AUS';
+  ttsToggleBtn.classList.toggle('tts-on', ttsEnabled);
+}
+
+function stopSpeaking() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  ttsStopTop.classList.remove('visible');
+}
+
+ttsToggleBtn.addEventListener('click', () => {
+  ttsEnabled = !ttsEnabled;
+  localStorage.setItem('kai_tts_enabled', String(ttsEnabled));
+  updateTtsButton();
+  if (!ttsEnabled) stopSpeaking();
+});
+
+ttsStopTop.addEventListener('click', stopSpeaking);
+
+if (window.speechSynthesis) {
+  const loadVoices = () => {
+    const voices = window.speechSynthesis.getVoices();
+    selectedVoice = voices.find(v => v.name.includes('Google') && v.lang.startsWith('de'))
+      || voices.find(v => v.lang.startsWith('de'));
+  };
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+}
+
+function speak(text) {
+  if (!ttsEnabled || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const clean = text
+    .replace(/```[\s\S]*?```/g, ' Code-Block. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1');
+
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'de-DE';
+  u.rate = 1.0;
+  if (selectedVoice) u.voice = selectedVoice;
+  u.onstart = () => ttsStopTop.classList.add('visible');
+  u.onend = () => ttsStopTop.classList.remove('visible');
+  u.onerror = () => ttsStopTop.classList.remove('visible');
+  window.speechSynthesis.speak(u);
+}
+
+// ── Chat zurücksetzen ──
+resetBtn.addEventListener('click', () => resetModal.classList.add('open'));
+resetCancelBtn.addEventListener('click', () => resetModal.classList.remove('open'));
+resetModal.addEventListener('click', e => {
+  if (e.target === resetModal) resetModal.classList.remove('open');
+});
+
+resetConfirmBtn.addEventListener('click', async () => {
+  stopSpeaking();
+  chatHistory = [];
+  chatSummary = '';
+  summarizedCount = 0;
+  localStorage.removeItem('kai_history');
+  localStorage.removeItem('kai_summary');
+  localStorage.removeItem('kai_summarized_count');
+  resetModal.classList.remove('open');
+  renderMessages();
+  renderSummaryUI();
+
+  if (isDbConnected) {
+    sbFetch('kai_messages?id=not.is.null', { method: 'DELETE' })
+      .catch(err => console.warn('Message Clear Sync:', err));
+  }
+  setStatus('Chat zurückgesetzt');
+});
+
+// ── Start / Cache laden ──
+function loadCache() {
+  try { chatHistory = JSON.parse(localStorage.getItem('kai_history') || '[]'); } catch { chatHistory = []; }
+  try { memories = JSON.parse(localStorage.getItem('kai_memories') || '[]'); } catch { memories = []; }
+  try {
+    const savedLimits = JSON.parse(localStorage.getItem('kai_limits') || 'null');
+    if (savedLimits) limits = { ...limits, ...savedLimits };
+  } catch {}
+
+  limitInputTokensEl.value = limits.maxInputTokens;
+  limitMemoryTokensEl.value = limits.maxMemoryTokens;
+  limitMaxMessagesEl.value = limits.maxMessages;
+  autoSummaryToggle.checked = limits.autoSummary;
+
+  const savedMode = parseInt(localStorage.getItem('kai_active_prompt') || '0', 10);
+  activeMode = (savedMode >= 0 && savedMode < MODES.length) ? savedMode : 0;
+
+  MODES.forEach(m => {
+    const saved = localStorage.getItem(`kai_sp_${m.id}`);
+    prompts[m.id] = saved !== null ? saved : m.defaultPrompt;
+  });
+
+  chatSummary = localStorage.getItem('kai_summary') || '';
+  summarizedCount = parseInt(localStorage.getItem('kai_summarized_count') || '0', 10) || 0;
+
+  apiKeyInput.value = localStorage.getItem('kai_api_key') || '';
+  sbUrlInput.value = localStorage.getItem('kai_sb_url') || '';
+  sbKeyInput.value = localStorage.getItem('kai_sb_key') || '';
+
+  currentModel = localStorage.getItem('kai_model') || SAFE_DEFAULT_MODELS[0];
+  if (!availableModels.includes(currentModel)) availableModels.unshift(currentModel);
+  summaryModel = localStorage.getItem('kai_summary_model') || '__same__';
+
+  const savedTts = localStorage.getItem('kai_tts_enabled');
+  ttsEnabled = savedTts === null ? true : savedTts === 'true';
+
+  const savedUseKnow = localStorage.getItem('kai_use_knowledge');
+  useKnowledge = savedUseKnow === null ? true : savedUseKnow === 'true';
+  useKnowledgeToggle.checked = useKnowledge;
+
+  updateKeyDot();
+  updateTtsButton();
+  renderModeQuickbar();
+  renderPromptsUI();
+  renderModelSelects();
+  renderMemories();
+  renderSummaryUI();
+  renderMessages();
+}
+
+loadCache();
+if (apiKeyInput.value.trim()) loadModels(true);
+if (sbUrlInput.value.trim() && sbKeyInput.value.trim()) connectSupabase(true);
+</script>
+</body>
+</html>
